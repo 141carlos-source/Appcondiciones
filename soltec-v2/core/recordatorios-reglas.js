@@ -101,9 +101,9 @@ function recordatorios(avisos, eventos, ahora = new Date(), plazos = PLAZOS_RECO
       if (!recibidas) poner('condiciones', sol);
     }
 
-    // 2. Autorización: enviada por correo y sin la firma del solicitante (ni marcada como recibida)
+    // 2. Autorización: enviada (correo o WhatsApp) y sin la firma del solicitante (ni marcada como recibida)
     const d = a.autorizacion?.datos;
-    const env = d && d.env_correo !== 'no' ? fechaEnvio(d.env_fecha) : null;
+    const env = d ? [d.env_correo !== 'no' ? fechaEnvio(d.env_fecha) : null, fechaEnvio(d.env_wa_fecha)].filter(Boolean).sort().pop() || null : null;
     if (env && !d.firma_sol && !['recibido', 'na'].includes(a.docs?.autorizacion)) poner('autorizacion', env);
 
     // 3. Documentación enviada al cliente sin que lleguen sus datos o la firma

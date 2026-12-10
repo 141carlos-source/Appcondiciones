@@ -16,6 +16,7 @@ export const CLAVES_AUTORIZACION = [
   'sum_dir', 'sum_dir2', 'sum_municipio', 'sum_provincia', 'sum_potencia',
   'firma_lugar', 'firma_dia', 'firma_mes', 'firma_anio', 'firma_sol', 'firma_rep', 'firma_dest',
   'env_correo', 'env_para', 'env_fecha', // envío por correo: 'si' | 'no', destinatario y fecha del último envío
+  'env_wa_tel', 'env_wa_fecha', // envío por WhatsApp: teléfono y fecha del último envío
 ];
 const FIRMAS = ['firma_sol', 'firma_rep', 'firma_dest'];
 const esFirma = (v) => typeof v === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(v);
@@ -82,6 +83,7 @@ export function sugerenciasAutorizacion(aviso = {}, empresa = {}) {
     sol_tel: c.telefono || '',
     env_correo: c.email ? 'si' : '',
     env_para: c.email || '',
+    env_wa_tel: c.telefono || '',
     sol_opcion: '',
     // Domicilio del promotor: el de facturación si es distinto; si no, el del suministro (se puede cambiar)
     sol_via: (aviso.facturacion?.mismoCliente === false ? '' : (aviso.facturacion?.direccion || '')) || dirSum,
@@ -111,5 +113,6 @@ export function resumenAutorizacion(a) {
   const fact = { rep: 'factura al representante', ter: 'factura a un tercero' }[d.fact_opcion] || 'factura al solicitante';
   const quien = d.sol_nombre || 'solicitante sin nombre';
   const envio = d.env_correo === 'no' ? ' · no se envía por correo' : d.env_fecha ? ` · enviada por correo a ${d.env_para} (${d.env_fecha})` : d.env_correo === 'si' && d.env_para ? ` · para enviar a ${d.env_para}` : '';
-  return { hay: true, texto: `${quien} · ${fact} · ${firmas ? `${firmas} firma${firmas > 1 ? 's' : ''}` : 'sin firmas'}${envio}`, firmas, actualizado: x.actualizado };
+  const wa = d.env_wa_fecha ? ` · enviada por WhatsApp${d.env_wa_tel ? ' a ' + d.env_wa_tel : ''} (${d.env_wa_fecha})` : '';
+  return { hay: true, texto: `${quien} · ${fact} · ${firmas ? `${firmas} firma${firmas > 1 ? 's' : ''}` : 'sin firmas'}${envio}${wa}`, firmas, actualizado: x.actualizado };
 }

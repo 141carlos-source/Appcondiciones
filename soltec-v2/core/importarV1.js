@@ -53,7 +53,7 @@ export function leerSnapshot(entrada) {
   return { ls, estado: mapa(stores.estado), planos: mapa(stores.planos), revision: entrada?.revision ?? null, fecha: entrada?.updatedAt || null };
 }
 
-const tension = (v) => { const s = txt(v).toUpperCase(); return /400|TRIF|3X/.test(s) ? '400' : /230|MONOF/.test(s) ? '230' : ''; };
+const tension = (v) => { const s = txt(v).toUpperCase().replace(/\s+/g, ''); return /400/.test(s) ? '400' : /^(III|3)X230/.test(s) ? '3x230' : /^(II|2)X230/.test(s) ? '2x230' : /TRIF|3X/.test(s) ? '400' : /230|MONOF/.test(s) ? '230' : ''; };
 const kw = (v) => txt(v).replace('.', ',');
 const ESTADO = { en_curso: 'En curso', pendiente: 'Abierto', finalizado: 'Cerrado', cerrado: 'Cerrado', abierto: 'Abierto' };
 

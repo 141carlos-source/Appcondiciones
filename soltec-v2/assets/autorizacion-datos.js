@@ -28,7 +28,9 @@ const KEYS = [
   // Fecha y firmas (firmas = dataURL PNG)
   'firma_lugar','firma_dia','firma_mes','firma_anio','firma_sol','firma_rep','firma_dest',
   // Envío por correo: 'si' | 'no', destinatario y fecha del último envío
-  'env_correo','env_para','env_fecha'
+  'env_correo','env_para','env_fecha',
+  // Envío por WhatsApp: teléfono y fecha del último envío
+  'env_wa_tel','env_wa_fecha'
 ];
 const empty = () => Object.fromEntries(KEYS.map(k => [k, '']));
 const normalize = (o) => { const d = empty(); if (o) for (const k of KEYS) if (o[k] != null) d[k] = String(o[k]); return d; };
@@ -286,8 +288,11 @@ const sinAcentos = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u03
 const nombrePdf = (d) => 'AUTORIZACION_REPRESENTATIVIDAD_' + (sinAcentos(d.sol_nombre || 'CLIENTE').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '') || 'CLIENTE') + '.pdf';
 const asuntoCorreo = (d) => 'Autorización de representatividad' + (d.sum_dir ? ' · ' + d.sum_dir : '');
 const cuerpoCorreo = (d) => `Buenos días:\n\nLe enviamos la autorización de representatividad para la solicitud de suministro${d.sum_dir ? ' de ' + d.sum_dir : ''}. Por favor, revísela, fírmela y devuélvanosla.\n\nGracias.\n${d.aut_nombre || ''}${d.aut_tel ? '\nTel. ' + d.aut_tel : ''}`;
+const cuerpoWhatsApp = (d) => `Buenos días. Le enviamos la autorización de representatividad para la solicitud de suministro${d.sum_dir ? ' de ' + d.sum_dir : ''}. Por favor, revísela, fírmela y devuélvanosla. Gracias.${d.aut_nombre ? '\n' + d.aut_nombre : ''}`;
+/** Móvil español para WhatsApp: '600 123 123' → '34600123123'; null si no es un móvil. */
+const telWhatsApp = (t) => { let x = String(t || '').replace(/\D/g, ''); if (x.startsWith('0034')) x = x.slice(4); if (x.length === 11 && x.startsWith('34')) x = x.slice(2); return /^[67]\d{8}$/.test(x) ? '34' + x : null; };
 const correoValido = (s) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(s || '').trim());
 
 return { SCHEMA_ID, SCHEMA_VER, KEYS, empty, normalize, esc, LPD, header, makeDoc, checkNIF, RX, validate, PROVINCIAS, MESES, GROUPS, SIG_KEYS, SIG_TITLES, issues,
-  SOLTEC_DEFAULT, fillToday, copyAutToRf, nombrePdf, asuntoCorreo, cuerpoCorreo, correoValido };
+  SOLTEC_DEFAULT, fillToday, copyAutToRf, nombrePdf, asuntoCorreo, cuerpoCorreo, cuerpoWhatsApp, telWhatsApp, correoValido };
 });

@@ -11,21 +11,34 @@ export const numeroKw = (s) => {
 };
 const conComa = (kw, dec) => (Math.round(kw * 10 ** dec) / 10 ** dec).toString().replace('.', ',');
 
-/** kW que da una intensidad: 230 V → I·230; 400 V → √3·400·I. */
-const kwDe = (i, tension) => (String(tension) === '400' ? Math.sqrt(3) * 400 * i : 230 * i) / 1000;
+/**
+ * Tensiones del suministro (valor guardado → texto). '230' y '400' son las de siempre;
+ * '2x230' (II x 230 V) y '3x230' (III x 230 V) son las redes antiguas de 230 V entre fases.
+ */
+export const TENSIONES = { 230: '230 V (monofásico)', '2x230': 'II x 230 V', '3x230': 'III x 230 V (trifásico)', 400: 'III x 400 V (trifásico)' };
+/** Orden en los desplegables: [valor, texto]. */
+export const OPCIONES_TENSION = ['230', '2x230', '3x230', '400'].map((v) => [v, TENSIONES[v]]);
+/** ¿Es trifásica? (III x 230 V o III x 400 V) */
+export const esTrifasica = (tension) => ['3x230', '400'].includes(String(tension ?? ''));
+/** ¿Es una tensión conocida? */
+export const tensionValida = (tension) => Object.prototype.hasOwnProperty.call(TENSIONES, String(tension ?? ''));
+
+/** kW que da una intensidad: monofásica (230 V o II x 230 V) → 230·I; trifásica → √3·U·I (U = 230 o 400 V). */
+const kwDe = (i, tension) => {
+  const v = String(tension);
+  return (esTrifasica(v) ? Math.sqrt(3) * (v === '400' ? 400 : 230) * i : 230 * i) / 1000;
+};
 
 /** Potencia máxima que admite el IGA con esa tensión (kW con coma, 2 decimales). '' si falta algo. */
 export const potenciaDeIga = (iga, tension) => {
   const i = Number(iga), v = String(tension ?? '');
-  if (!i || !['230', '400'].includes(v)) return '';
+  if (!i || !tensionValida(v)) return '';
   return conComa(kwDe(i, v), 2);
 };
 
 // Intensidades de los interruptores de control de potencia (ICP) normalizados
-const INTENSIDADES = {
-  230: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 63],
-  400: [5, 7.5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 63],
-};
+const MONO = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 63], TRI = [5, 7.5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 63];
+const INTENSIDADES = { 230: MONO, '2x230': MONO, '3x230': TRI, 400: TRI };
 
 /**
  * Potencias normalizadas para contratar con esa tensión, sin pasar de la máxima del IGA si se da.
@@ -36,7 +49,7 @@ export function potenciasNormalizadas(tension, maxKw) {
   const lista = INTENSIDADES[v];
   if (!lista) return [];
   const max = numeroKw(maxKw);
-  return lista.map((a) => ({ a, kw: conComa(kwDe(a, v), v === '400' ? 3 : 2), n: kwDe(a, v) }))
+  return lista.map((a) => ({ a, kw: conComa(kwDe(a, v), esTrifasica(v) ? 3 : 2), n: kwDe(a, v) }))
     .filter((p) => !(max > 0) || p.n <= max + 0.005)
     .map(({ a, kw }) => ({ a, kw }));
 }
@@ -53,5 +66,4 @@ export function problemaPotencia(valor, maxKw) {
 }
 
 /** Textos para el cliente. */
-export const TENSIONES = { 230: '230 V (monofásico)', 400: '400 V (trifásico)' };
 export const USOS = { vivienda: 'Vivienda', local: 'Local comercial', comunes: 'Servicios comunes', garaje: 'Garaje / recarga', nave: 'Nave', otro: 'Otro' };

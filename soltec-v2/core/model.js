@@ -199,7 +199,7 @@ const CHECKS = [
   ['suministro.cups', 'CUPS', v(validarCups), ['contrato']],
   ['suministro.refCatastral', 'Referencia catastral', v(validarRefCatastral), ['boletin']],
   ['electrico.potenciaKw', 'Potencia (kW)', (x) => validarNumero(x, { etiqueta: 'La potencia' }), ['contrato', 'boletin']],
-  ['electrico.tension', 'Tensión', (x) => (['230', '400', '230/400'].includes(String(x)) ? null : 'Indica la tensión: 230 V o 400 V'), ['contrato', 'boletin']],
+  ['electrico.tension', 'Tensión', (x) => (['230', '2x230', '3x230', '400', '230/400'].includes(String(x)) ? null : 'Indica la tensión: 230 V, II x 230 V, III x 230 V o III x 400 V'), ['contrato', 'boletin']],
 ];
 
 /** El trabajo no lleva boletín (Cliente y suministro › «Boletín: ¿lo lleva?» = No): sin CUPS ni referencia catastral. */
@@ -263,8 +263,8 @@ export function datosPendientes(aviso, destino) {
   }
   // Coherencia potencia/tensión: en monofásico 230 V la potencia normalizada máxima es 14,49 kW.
   const p = Number(String(aviso.electrico?.potenciaKw ?? '').replace(',', '.'));
-  if (String(aviso.electrico?.tension) === '230' && p > 14.49 && (!destino || destino !== 'ficha') && (activos.includes('contrato') || activos.includes('boletin'))) {
-    out.push({ campo: 'electrico.potenciaKw', etiqueta: 'Potencia (kW)', problema: 'Más de 14,49 kW en 230 V: revisa si debe ser trifásico (400 V)' });
+  if (['230', '2x230'].includes(String(aviso.electrico?.tension)) && p > 14.49 && (!destino || destino !== 'ficha') && (activos.includes('contrato') || activos.includes('boletin'))) {
+    out.push({ campo: 'electrico.potenciaKw', etiqueta: 'Potencia (kW)', problema: 'Más de 14,49 kW en monofásico: revisa si debe ser trifásico' });
   }
   return out;
 }

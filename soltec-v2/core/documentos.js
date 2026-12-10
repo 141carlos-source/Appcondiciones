@@ -237,7 +237,7 @@ export function correo(tipo, { aviso, empresa, seguimiento }) {
     asunto = `Solicitud de condiciones de suministro · ${dir || a.numero}`;
     cuerpo = ['Buenos días:', '', 'Solicitamos condiciones técnico-económicas para el siguiente suministro:', '',
       linea('Dirección', dir), linea('Referencia catastral', su.refCatastral), linea('Coordenadas', su.lat && su.lon ? `${su.lat}, ${su.lon}` : ''),
-      linea('Potencia solicitada', el.potenciaKw && `${el.potenciaKw} kW`), linea('Tensión', el.tension && `${el.tension} V`), linea('CUPS', su.cups), '',
+      linea('Potencia solicitada', el.potenciaKw && `${el.potenciaKw} kW`), linea('Tensión', el.tension && (TENSIONES[el.tension] || `${el.tension} V`)), linea('CUPS', su.cups), '',
       linea('Titular', cl.nombre), linea('NIF titular', cl.nif), '',
       'Solicitante:', linea('Nombre', so.nombre || empresa?.empresa?.nombre), linea('NIF', so.nif || empresa?.empresa?.nif), linea('Teléfono', so.telefono || empresa?.empresa?.telefono), linea('Correo', so.email || empresa?.empresa?.email), '',
       'Adjuntamos la documentación.', '', 'Un saludo,', nombreEmpresa(empresa)];

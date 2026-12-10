@@ -23,7 +23,7 @@ import { bloqueCuadroFoto } from './cuadroFoto.js';
 import { resumenCuadroFoto } from '../core/cuadroFoto.js';
 import { bloquePartes } from './partes.js';
 import { calcularRecordatorios, tarjetasRecordatorios } from './recordatorios.js';
-import { IGAS, potenciaDeIga, potenciasNormalizadas, problemaPotencia } from '../core/potencias.js';
+import { IGAS, potenciaDeIga, potenciasNormalizadas, problemaPotencia, OPCIONES_TENSION } from '../core/potencias.js';
 
 const faseLabel = (id) => FASES_TRAMITE.find((f) => f.id === id)?.label || '';
 const leer = (o, ruta) => ruta.split('.').reduce((x, k) => (x == null ? x : x[k]), o);
@@ -128,7 +128,7 @@ const CAMPOS_CLIENTE = [
 ];
 export { potenciaDeIga };
 const CAMPOS_ELEC = [
-  ['electrico.tension', 'Tensión', 'select', { opciones: [['', '—'], ['230', '230 V (monofásico)'], ['400', '400 V (trifásico)']] }],
+  ['electrico.tension', 'Tensión', 'select', { opciones: [['', '—'], ...OPCIONES_TENSION] }],
   ['electrico.iga', 'IGA (A)', 'select', { opciones: [['', '—'], ...IGAS.map((a) => [String(a), a + ' A'])] }],
   ['electrico.potenciaCalculada', 'Potencia calculada (kW) · según IGA y tensión', 'text', { inputmode: 'decimal', soloLectura: true }],
   ['electrico.potenciaContratar', 'Potencia a contratar (kW) · con la comercializadora', 'text', { inputmode: 'decimal', placeholder: 'La que quiere el cliente', potencias: true }],

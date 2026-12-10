@@ -151,7 +151,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-syste
 .modo select:focus{outline:2px solid var(--acc);outline-offset:1px}
 .menu{position:relative}
 .menu .pop{position:absolute;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;display:none;min-width:270px;z-index:40}
-.menu.open .pop{display:block}
+.menu.open .pop{display:block;max-width:calc(100vw - 16px);max-height:calc(100vh - 90px);overflow:auto}
 .pop button,.pop label{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;color:var(--text);padding:8px 10px;border-radius:6px;font:inherit;font-size:13px;cursor:pointer}
 .pop button:hover,.pop label:hover{background:var(--acc-soft)}
 .pop hr{border:0;border-top:1px solid var(--line);margin:4px 0}
@@ -269,6 +269,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-syste
     </div>
   </div>
   <button class="btn" id="bCorreo" title="Enviar la autorización en PDF por correo">✉ Correo</button>
+  <button class="btn" id="bWhatsapp" title="Enviar la autorización en PDF por WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3L3 21z"/></svg>WhatsApp</button>
   <button class="btn pri" id="bPrint" title="Imprimir o guardar como PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M7 14h10v7H7z"/></svg><span class="bpr-t">Imprimir / PDF</span></button>
   <span class="ver" id="ver"></span>
 </header>
@@ -810,11 +811,59 @@ return { SIG_KEYS, SIG_TITLES, SCHEMA_ID, SCHEMA_VER, KEYS, GROUPS, MESES, empty
     setTimeout(() => para.focus(), 50);
   }
   $('bCorreo').onclick = correoModal;
+
+  /* ---------- Enviar por WhatsApp (PDF) ---------- */
+  function whatsappModal() {
+    const ov = document.createElement('div'); ov.className = 'modal noprint'; ov.id = 'mWhatsapp';
+    const tel0 = d.env_wa_tel || d.sol_tel || '';
+    const tactil = matchMedia('(pointer: coarse)').matches;
+    ov.innerHTML = `<div class="mbox" role="dialog" aria-modal="true"><div class="mbody">
+      <div class="h2" style="font-size:17px">Enviar por WhatsApp</div>
+      <div class="fld"><label for="waTel">Móvil del destinatario</label><input id="waTel" type="tel" inputmode="tel" value="${SA.esc(tel0)}" placeholder="600 123 123" autocomplete="off"><small class="hint">Por defecto, el teléfono del cliente del aviso. Se puede cambiar.</small><small class="err" id="waErr"></small></div>
+      <div class="fld" style="margin-top:8px"><label for="waTexto">Mensaje</label><textarea id="waTexto" rows="5" style="width:100%;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:8px;padding:8px 9px;font:inherit;font-size:14px;resize:vertical">${SA.esc(AutorizacionDatos.cuerpoWhatsApp(d))}</textarea></div>
+      ${d.env_wa_fecha ? `<p class="hint" style="margin:6px 0 0">Último envío: ${SA.esc(d.env_wa_fecha)}${d.env_wa_tel ? ' a ' + SA.esc(d.env_wa_tel) : ''}</p>` : ''}
+      <p class="hint" style="margin:8px 0 0">${tactil ? 'Se abre el menú de compartir con el PDF: elige WhatsApp y el contacto.' : 'Se descarga el PDF y se abre WhatsApp con el mensaje: adjunta el PDF descargado y envía.'}</p>
+      <p class="hint" id="waInfo" style="margin:8px 0 0"></p></div>
+      <div class="mact"><button class="btn" data-a="x">Cerrar</button><button class="btn pri" id="bEnviarWa">Enviar PDF</button></div></div>`;
+    document.body.appendChild(ov);
+    const telIn = ov.querySelector('#waTel'), texto = ov.querySelector('#waTexto'), info = ov.querySelector('#waInfo'), err = ov.querySelector('#waErr');
+    telIn.oninput = () => { d.env_wa_tel = telIn.value.trim(); persist(); };
+    ov.addEventListener('click', e => { if (e.target === ov || e.target.dataset.a === 'x') ov.remove(); });
+    ov.querySelector('#bEnviarWa').onclick = async () => {
+      const tel = telIn.value.trim(), num = AutorizacionDatos.telWhatsApp(tel);
+      if (tel && !num) { err.textContent = 'Escribe un móvil español (6xx o 7xx) o déjalo vacío para elegir el contacto en WhatsApp'; telIn.focus(); return; }
+      err.textContent = ''; info.textContent = 'Preparando el PDF…';
+      let blob;
+      try { blob = await pdfAutorizacion(); } catch (e) { info.textContent = 'No se pudo preparar el PDF aquí (' + (e.message || e) + '). Usa «Imprimir / PDF», guárdalo y adjúntalo en WhatsApp.'; }
+      const nombre = nombrePdf();
+      const file = blob && new File([blob], nombre, { type: 'application/pdf' });
+      let hecho = false;
+      if (file && tactil && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], text: texto.value }); hecho = true; info.textContent = 'Enviado desde el menú de compartir.'; } catch (e) { if (e.name === 'AbortError') { info.textContent = 'Envío cancelado.'; return; } }
+      }
+      if (!hecho) {
+        if (blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+        window.open(`https://wa.me/${num || ''}?text=${encodeURIComponent(texto.value)}`, '_blank', 'noopener');
+        info.textContent = blob ? `Se ha descargado ${nombre} y se abre WhatsApp${num ? ' para ' + tel : ''}: adjunta el PDF descargado y envía.` : info.textContent;
+      }
+      const n = new Date(); d.env_wa_tel = tel; d.env_wa_fecha = n.toLocaleDateString('es-ES') + ' ' + n.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); persist();
+      SA.toast('Autorización preparada para WhatsApp');
+    };
+    setTimeout(() => telIn.focus(), 50);
+  }
+  $('bWhatsapp').onclick = whatsappModal;
   window.SoltecAutorizacionPdf = pdfAutorizacion;
 
   /* ---------- Menú Más ---------- */
   const menu = $('mMas');
-  $('bMas').onclick = e => { e.stopPropagation(); const o = menu.classList.toggle('open'); $('bMas').setAttribute('aria-expanded', o); if (o) logoInfo(); };
+  // En el móvil el botón «Más» puede quedar a la izquierda: el menú se recoloca para que se vea entero
+  const colocarMenu = () => {
+    const pop = menu.querySelector('.pop'); pop.style.left = ''; pop.style.right = '';
+    const r = pop.getBoundingClientRect(), m = menu.getBoundingClientRect(), W = document.documentElement.clientWidth;
+    if (r.left < 8 || r.right > W - 8) { pop.style.right = 'auto'; pop.style.left = (Math.max(8, Math.min(m.left, W - 8 - r.width)) - m.left) + 'px'; }
+  };
+  $('bMas').onclick = e => { e.stopPropagation(); const o = menu.classList.toggle('open'); $('bMas').setAttribute('aria-expanded', o); if (o) { logoInfo(); colocarMenu(); } };
+  addEventListener('resize', () => { if (menu.classList.contains('open')) colocarMenu(); });
   document.addEventListener('click', e => { if (!menu.contains(e.target)) menu.classList.remove('open'); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { menu.classList.remove('open'); const m = document.querySelector('.modal'); if (m) m.click(); } });
   const setAll = nd => { Object.keys(d).forEach(k => d[k] = nd[k] || ''); persist(); refresh(); };

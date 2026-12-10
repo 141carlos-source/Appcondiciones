@@ -47,7 +47,7 @@ export function totales(m) {
   return t;
 }
 
-export const tensionTexto = (v) => (String(v || '').includes('400') ? '3X230/400V' : String(v || '') === '230' ? '230 V' : String(v || ''));
+export const tensionTexto = (v) => { const t = String(v || ''); return t.includes('400') ? '3X230/400V' : t === '3x230' ? '3X230 V' : t === '2x230' ? '2X230 V' : t === '230' ? '230 V' : t; };
 
 // ---------------------------------------------------------------- PDF
 const ROJO = [0.835, 0.122, 0.169], AZUL = [0.09, 0.231, 0.408], ACERO = [0.4, 0.44, 0.52], LINEA = [0.84, 0.866, 0.906], FONDO = [0.953, 0.965, 0.98];

@@ -78,3 +78,16 @@ test('la potencia a contratar vuelve a la app (formulario y PDF rellenable)', as
   const r = await datosDePdf(PDFLib, bytes);
   assert.equal(r.d['electrico.potenciaContratar'], '20,785');
 });
+
+test('tensiones II x 230 V y III x 230 V (redes antiguas)', async () => {
+  const { OPCIONES_TENSION, esTrifasica } = await import('../core/potencias.js');
+  assert.deepEqual(OPCIONES_TENSION.map((o) => o[1]), ['230 V (monofásico)', 'II x 230 V', 'III x 230 V (trifásico)', 'III x 400 V (trifásico)']);
+  assert.equal(potenciaDeIga(40, '2x230'), '9,2', 'II x 230 V: 230·I');
+  assert.equal(potenciaDeIga(63, '3x230'), '25,1', 'III x 230 V: √3·230·I');
+  assert.ok(esTrifasica('3x230') && esTrifasica('400') && !esTrifasica('2x230'));
+  assert.deepEqual(potenciasNormalizadas('3x230', '25,1').map((p) => p.kw).slice(0, 3), ['1,992', '2,988', '3,984']);
+  const { datosPendientes } = await import('../core/model.js');
+  const pend = (t, kw) => datosPendientes(normalizarAviso({ lleva: { boletin: 'si' }, electrico: { tension: t, potenciaKw: kw } })).filter((p) => p.campo.startsWith('electrico.')).map((p) => p.problema);
+  assert.deepEqual(pend('3x230', '20'), []);
+  assert.match(pend('2x230', '20').join(), /14,49/);
+});
