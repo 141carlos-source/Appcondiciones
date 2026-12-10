@@ -176,7 +176,7 @@ export async function vistaEmpresa(app) {
         // Funciona: la URL se guarda ya (sin tocar el resto de cambios pendientes de la pantalla)
         const r0 = await app.storage.get(ID_EMPRESA);
         const actual = r0 ? normalizarEmpresa(r0.data) : empresaVacia();
-        await app.storage.save('config', { ...actual, envio: { url: d.envio.url, clave: d.envio.clave } }, { id: ID_EMPRESA });
+        await app.storage.save('config', { ...actual, envio: { ...actual.envio, url: d.envio.url, clave: d.envio.clave } }, { id: ID_EMPRESA });
         res.replaceChildren(h('div', { class: 'aviso ok', id: 'envio-ok' }, h('b', {}, 'Funciona y queda guardado. '), `Los correos saldrán de ${j.cuenta || 'tu cuenta de Google'}${j.correosHoy != null ? ` (te quedan ${j.correosHoy} correos hoy)` : ''}.${logo ? ' Logo enviado al servicio.' : ''}`));
       } catch (err) { res.replaceChildren(h('div', { class: 'aviso err' }, err.message)); } finally { e.target.disabled = false; }
     };
@@ -196,7 +196,47 @@ export async function vistaEmpresa(app) {
         servicioListo(d) ? h('div', { class: 'aviso ok' }, 'Activado. Si lo cambias, pulsa «Probar».') : null,
         h('label', { for: 'envio-url' }, 'URL del servicio'), url,
         h('div', { class: 'fila' }, h('button', { class: 'btn prim', type: 'button', id: 'probar-envio', onclick: probar }, 'Probar')),
-        res));
+        res,
+        bloqueDrive()));
+  };
+
+  // --- PDF a Google Drive y adjuntos de e-distribución (mismo servicio de Google, versión 2)
+  const bloqueDrive = () => {
+    const res = h('div', { id: 'drive-resultado' });
+    const guardarDrive = async (activo) => {
+      const r0 = await app.storage.get(ID_EMPRESA);
+      const actual = r0 ? normalizarEmpresa(r0.data) : empresaVacia();
+      const desde = activo ? (actual.envio.driveDesde || new Date().toISOString()) : actual.envio.driveDesde;
+      d.envio.drive = activo; d.envio.driveDesde = desde;
+      await app.storage.save('config', { ...actual, envio: { ...actual.envio, drive: activo, driveDesde: desde } }, { id: ID_EMPRESA });
+    };
+    const comprobar = async () => {
+      res.replaceChildren(h('div', { class: 'aviso info' }, 'Comprobando la carpeta en Google Drive…'));
+      try {
+        const j = await llamar(d.envio.url, { accion: 'drive', clave: d.envio.clave });
+        res.replaceChildren(h('div', { class: 'aviso ok', id: 'drive-ok' }, h('b', {}, 'Carpeta encontrada: '), `${j.carpeta} › ${j.anio}${j.existeAnio ? '' : ' (la carpeta del año se creará con el primer PDF)'}.`));
+        return true;
+      } catch (err) {
+        const viejo = /accion/.test(err.message);
+        res.replaceChildren(h('div', { class: 'aviso err' }, viejo ? 'El código del servicio de Google es el antiguo: pega el código y el appsscript.json nuevos, ejecuta «autorizar» y haz una implementación con versión «Nueva».' : err.message));
+        return false;
+      }
+    };
+    const casilla = h('input', { type: 'checkbox', id: 'drive-activo', checked: d.envio.drive || null, onchange: async (e) => {
+      const activo = e.target.checked;
+      if (activo && !servicioListo(d)) { e.target.checked = false; toast('Primero configura y prueba el servicio de Google', true); return; }
+      if (activo && !(await comprobar())) { e.target.checked = false; return; }
+      await guardarDrive(activo);
+      toast(activo ? 'Los PDF nuevos se guardarán en Google Drive' : 'Ya no se guardan los PDF en Google Drive');
+    } });
+    return h('div', { class: 'bloque-drive' },
+      h('h3', {}, 'Guardar los documentos en Google Drive'),
+      h('p', { class: 'muted' }, 'Los PDF que genera la app y se guardan en el aviso (memoria, autorización, unifilar, cuadro, plano, ficha, certificado, parte) se copian en Mi unidad › … › TRAMITACIONES › Carlos › año en curso › carpeta de la dirección (CALLE NÚMERO). La carpeta del año y la de la obra se crean si no existen; si ya hay una carpeta con esa dirección, se usa esa.'),
+      h('p', { class: 'muted' }, 'Además, cada 15 minutos el servicio mira los correos de e-distribución (distribución y conexiones) y, si la dirección del correo coincide con una carpeta del año, guarda allí los adjuntos. En Gmail quedan con la etiqueta «SOLTEC/Guardado en Drive» o «SOLTEC/Sin carpeta».'),
+      h('p', { class: 'muted' }, 'Necesita el código del servicio versión 2 (descárgalo arriba, con su appsscript.json) y volver a ejecutar «autorizar» en Google: pide permiso para Drive y Gmail y deja programada la revisión de correos.'),
+      h('label', { class: 'check-linea' }, casilla, ' Guardar los PDF nuevos en Google Drive'),
+      h('div', { class: 'fila' }, h('button', { class: 'btn peq', type: 'button', id: 'drive-comprobar', onclick: comprobar }, 'Comprobar carpeta')),
+      res);
   };
 
   const construir = () => h('form', { class: 'ficha', onsubmit: (e) => { e.preventDefault(); guardar(); } },

@@ -96,6 +96,15 @@ export function bloqueAutorizacion(app, draft, alCambiar, alVolver) {
         draft.autorizacion = { v: 1, datos: datosAutorizacion(m.datos), actualizado: new Date().toISOString() };
         tocado = true;
         alCambiar();
+      } else if (m.tipo === 'au-pdf' && m.blob instanceof Blob) {
+        // El PDF de la autorización queda en el aviso (sustituye al anterior en la lista; el viejo sigue guardado)
+        try {
+          const ficha = await app.storage.putFile({ name: String(m.nombre || 'AUTORIZACION.pdf').slice(0, 150), mime: 'application/pdf', bytes: new Uint8Array(await m.blob.arrayBuffer()) });
+          draft.archivos = (draft.archivos || []).filter((x) => x.tipo !== 'autorizacion' || x.hash === ficha.hash);
+          if (!draft.archivos.some((x) => x.hash === ficha.hash)) draft.archivos.push({ tipo: 'autorizacion', ...ficha });
+          tocado = true;
+          alCambiar();
+        } catch (err) { toast('No se pudo guardar el PDF en el aviso: ' + err.message, true); }
       } else if (m.tipo === 'au-volver') cerrar();
     }
     window.addEventListener('message', alMensaje);

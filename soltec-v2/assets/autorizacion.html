@@ -255,6 +255,7 @@ body{background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-syste
       <button data-a="firmaEmp" id="bFirmaEmp">Poner firma y sello de la empresa</button>
       <button data-a="saveDef">Guardar autorizado como predeterminado</button>
       <button data-a="hoy">Poner fecha de hoy</button>
+      <button data-a="pdfAviso" id="bPdfAviso">Guardar el PDF en el aviso</button>
       <hr>
       <button data-a="export">Exportar datos (JSON)</button>
       <button data-a="import">Importar datos (JSON)</button>
@@ -761,6 +762,8 @@ return { SIG_KEYS, SIG_TITLES, SCHEMA_ID, SCHEMA_VER, KEYS, GROUPS, MESES, empty
 
   /* ---------- Enviar por correo (PDF) ---------- */
   const pdfAutorizacion = () => AutorizacionPdf.crear({ html: SA.makeDoc(d, false), ajustar: SA.fitFields });
+  /** Dentro de la app: el PDF se guarda en el aviso (y de ahí a la carpeta de Google Drive, si está activado). */
+  const pdfAlAviso = (blob, nombre) => { if (HOST && blob) parent.postMessage({ tipo: 'au-pdf', blob, nombre }, location.origin); };
   const nombrePdf = () => AutorizacionDatos.nombrePdf(d);
   const asunto = () => AutorizacionDatos.asuntoCorreo(d);
   const cuerpo = () => AutorizacionDatos.cuerpoCorreo(d);
@@ -791,6 +794,7 @@ return { SIG_KEYS, SIG_TITLES, SCHEMA_ID, SCHEMA_VER, KEYS, GROUPS, MESES, empty
       let blob;
       try { blob = await pdfAutorizacion(); } catch (e) { info.textContent = 'No se pudo preparar el PDF aquí (' + (e.message || e) + '). Usa «Imprimir / PDF», guárdalo y adjúntalo al correo.'; }
       const nombre = nombrePdf();
+      pdfAlAviso(blob, nombre);
       const file = blob && new File([blob], nombre, { type: 'application/pdf' });
       const tactil = matchMedia('(pointer: coarse)').matches;
       let hecho = false;
@@ -836,6 +840,7 @@ return { SIG_KEYS, SIG_TITLES, SCHEMA_ID, SCHEMA_VER, KEYS, GROUPS, MESES, empty
       let blob;
       try { blob = await pdfAutorizacion(); } catch (e) { info.textContent = 'No se pudo preparar el PDF aquí (' + (e.message || e) + '). Usa «Imprimir / PDF», guárdalo y adjúntalo en WhatsApp.'; }
       const nombre = nombrePdf();
+      pdfAlAviso(blob, nombre);
       const file = blob && new File([blob], nombre, { type: 'application/pdf' });
       let hecho = false;
       if (file && tactil && navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -944,6 +949,10 @@ return { SIG_KEYS, SIG_TITLES, SCHEMA_ID, SCHEMA_VER, KEYS, GROUPS, MESES, empty
     firmaEmp: () => { if (!firmaEmp) return SA.toast('No hay firma ni sello en Ajustes › Empresa'); d.firma_rep = firmaEmp; persist(); setModo(modo); SA.toast('Firma y sello de la empresa puestos'); },
     saveDef: () => SA.toast(SA.saveRepDefaults(d) ? 'Autorizado guardado como predeterminado' : 'No se pudo guardar'),
     hoy: () => { SA.fillToday(d); persist(); refresh(); },
+    pdfAviso: async () => {
+      SA.toast('Preparando el PDF…');
+      try { pdfAlAviso(await pdfAutorizacion(), nombrePdf()); SA.toast('PDF guardado en el aviso'); } catch (e) { SA.toast('No se pudo preparar el PDF: ' + (e.message || e)); }
+    },
     export: () => SA.exportJSON(d),
     import: () => SA.importJSON(nd => { setAll(nd); SA.toast('Datos importados'); }),
     clear: async () => { if (await SoltecDialogo.confirmar('¿Empezar una autorización nueva? Se borran los datos actuales.', { si: 'Empezar de nuevo', peligro: true })) { step = 0; setAll(SA.empty()); } },
@@ -977,6 +986,7 @@ return { SIG_KEYS, SIG_TITLES, SCHEMA_ID, SCHEMA_VER, KEYS, GROUPS, MESES, empty
   let m0 = null; try { m0 = localStorage.getItem(MODE_KEY); } catch {}
   const q = new URLSearchParams(location.search).get('modo'); if (q && MODOS[q]) m0 = q;
   if (HOST) ['saveDef', 'logoLoad'].forEach(a => { const b = menu.querySelector(`[data-a="${a}"]`); if (b) b.hidden = true; });
+  if (!HOST) $('bPdfAviso').hidden = true;
   setModo(m0 || (innerWidth < 760 ? 'asi' : 'frm'));
   if (HOST) {
     try { SA.LOGOS.show = localStorage.getItem('soltec.autorizacion.logos') !== '0'; } catch {}

@@ -7,7 +7,7 @@ import { SyncManager, SyncError } from './core/sync.js';
 import { exportar, exportarBlob, importar, verificar } from './core/backup.js';
 import { isExpediente } from './core/model.js';
 
-export const VERSION = 'V2-1.45.1';
+export const VERSION = 'V2-1.46.0';
 
 import { h, ico, toast, hace, descargar, activarMayusculas, vigilarFocoTeclado, confirmar, preguntar } from './ui.js';
 import { vistaAvisos, vistaExpedientes, vistaFicha } from './modulos/avisos.js';
@@ -27,6 +27,7 @@ import { aplicarTema, sembrarDemo, barraDemo } from './modulos/demo.js';
 import { bloqueCertificadosAntiguos } from './modulos/certificados.js';
 import { vistaPruebas, pruebaEnCurso, botonVolverPruebas } from './modulos/pruebas.js';
 import { vistaRecibir, iniciarRecepcion } from './modulos/recepcion.js';
+import { iniciarArchivoDrive } from './modulos/archivoDrive.js';
 import { registrarError, describirError, leerErrores, borrarErrores, informeErrores } from './core/errores.js';
 
 const ICONOS = {
@@ -888,5 +889,6 @@ export async function iniciar() {
   app.revisarAlarmas = iniciarAlarmas(app);
   registrarSW().catch((e) => console.warn('Service worker no registrado:', e));
   app.revisarRecordatorios = iniciarAvisosRecordatorios(app);
+  app.drive = iniciarArchivoDrive(app); // PDF del aviso a la carpeta de Google Drive (si está activado en Empresa)
   if (app.estado.configurado) programarSync(500);
 }
