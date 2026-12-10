@@ -81,8 +81,9 @@ test('documento A4: 2 páginas, datos escapados, logos opcionales, casillas edit
 });
 
 test('correo: nombre del PDF, asunto, cuerpo y dirección válida', () => {
-  assert.equal(A.nombrePdf(datos({ sol_nombre: 'José Ñúñez, S.L.' })), 'AUTORIZACION_REPRESENTATIVIDAD_JOSE_NUNEZ_S_L.pdf');
-  assert.equal(A.nombrePdf(datos()), 'AUTORIZACION_REPRESENTATIVIDAD_CLIENTE.pdf');
+  assert.equal(A.nombrePdf(datos({ sol_nombre: 'José Ñúñez, S.L.', sum_dir: 'Calle Ramón y Cajal 12, 3 B' })), 'AUTORIZACION_CALLE_RAMON_Y_CAJAL_12_3_B.pdf');
+  assert.equal(A.nombrePdf(datos({ sol_nombre: 'José Ñúñez, S.L.' })), 'AUTORIZACION_JOSE_NUNEZ_S_L.pdf', 'sin dirección, el nombre');
+  assert.equal(A.nombrePdf(datos()), 'AUTORIZACION_CLIENTE.pdf');
   assert.equal(A.asuntoCorreo(datos({ sum_dir: 'C/ Mayor 1' })), 'Autorización de representatividad · C/ Mayor 1');
   const c = A.cuerpoCorreo(datos({ sum_dir: 'C/ Mayor 1', aut_nombre: 'M. A. SOLTEC SL', aut_tel: '976000000' }));
   assert.match(c, /suministro de C\/ Mayor 1\./);

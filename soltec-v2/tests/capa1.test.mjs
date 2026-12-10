@@ -74,7 +74,7 @@ test('regla de expediente, versiones de PDF y nombre de la memoria', () => {
   a = conPdfCondiciones(a, { hash: 'h1', name: 'v1.pdf' });
   assert.equal(isExpediente(a), true);
   assert.deepEqual(a.condiciones.pdfs.map((p) => p.hash), ['h1', 'h2']);
-  assert.equal(nombreMemoria(a), 'CNMC_CIRCULAR_1_2024_ENDESA_CALLE_RAMON_Y_CAJAL_12_PISO_3_PUERTA_B.pdf');
+  assert.equal(nombreMemoria(a), 'MEMORIA_CALLE_RAMON_Y_CAJAL_12_PISO_3_PUERTA_B.pdf');
   assert.equal(isExpediente(nuevoAviso({ condiciones: { ref: '0000123456', pdfs: [] } })), true);
 });
 

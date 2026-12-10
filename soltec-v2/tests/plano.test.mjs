@@ -32,6 +32,6 @@ test('PDF del plano de situación en A5 apaisado', async () => {
   assert.equal(doc.getPageCount(), 1);
   const { width, height } = doc.getPage(0).getSize();
   assert.ok(Math.abs(width - A5.ancho) < 0.1 && Math.abs(height - A5.alto) < 0.1, `${width}x${height}`);
-  assert.equal(nombrePlanoA5(aviso), 'PLANO_SITUACION_A5_CALLE_MAYOR_10_PISO_2_PUERTA_B.pdf');
+  assert.equal(nombrePlanoA5(aviso), 'PLANO_SITUACION_CALLE_MAYOR_10_PISO_2_PUERTA_B.pdf');
   writeFileSync(new URL('./plano-a5-prueba.pdf', import.meta.url), bytes);
 });

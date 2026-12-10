@@ -174,10 +174,10 @@ export const nombreArchivo = (...partes) =>
   partes.filter(Boolean).join('_').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
 
-/** Nombre del PDF de la memoria CNMC: incluye dirección, piso y puerta. */
+/** Nombre del PDF de la memoria CNMC: MEMORIA + dirección, piso y puerta. */
 export const nombreMemoria = (aviso) => {
   const s = aviso.suministro || {};
-  return nombreArchivo('CNMC_CIRCULAR_1_2024_ENDESA', calleNumero(s) || aviso.numero, s.piso && `PISO ${s.piso}`, s.puerta && `PUERTA ${s.puerta}`) + '.pdf';
+  return nombreArchivo('MEMORIA', calleNumero(s) || aviso.numero, s.piso && `PISO ${s.piso}`, s.puerta && `PUERTA ${s.puerta}`) + '.pdf';
 };
 
 // ---------- Datos pendientes ----------

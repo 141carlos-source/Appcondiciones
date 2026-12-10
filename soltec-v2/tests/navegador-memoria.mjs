@@ -110,7 +110,7 @@ try {
   assert.equal(pedido.searchParams.get('WIDTH'), '1800');
   assert.equal(pedido.searchParams.get('HEIGHT'), '952');
   const [desc] = await Promise.all([page.waitForEvent('download'), page.click('#btn-plano-a5')]);
-  assert.match(desc.suggestedFilename(), /^PLANO_SITUACION_A5_CALLE_GLORIA_51.*\.pdf$/);
+  assert.match(desc.suggestedFilename(), /^PLANO_SITUACION_CALLE_GLORIA_51.*\.pdf$/);
   globalThis.self ??= globalThis;
   const _pl = (await import('node:module')).createRequire(import.meta.url)('../vendor/pdf-lib.min.js');
   const PL = _pl?.PDFDocument ? _pl : globalThis.PDFLib;
@@ -143,7 +143,7 @@ try {
   await page.click('#generar-memoria');
   await page.waitForSelector('text=Memoria generada:');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#descargar-memoria')]);
-  assert.equal(dl.suggestedFilename(), 'CNMC_CIRCULAR_1_2024_ENDESA_CALLE_GLORIA_51.pdf');
+  assert.equal(dl.suggestedFilename(), 'MEMORIA_CALLE_GLORIA_51.pdf');
   const doc = await PDFLib.PDFDocument.load(readFileSync(await dl.path()));
   assert.equal(doc.getPageCount(), 5);
   ok('Memoria CNMC en PDF (5 páginas: datos, técnicos, plano y CGP, anexo, firma y sello)');

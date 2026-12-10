@@ -5,7 +5,7 @@
 import { h, lienzoFirma, activarMayusculas, descargar } from './ui.js';
 import { CAMPOS_FICHA, GRUPOS_FICHA, leerEnlace, problemaCampo, lineaDatos, empresaDePaquete, infoProteccionDatos } from './core/fichaCliente.js';
 import { potenciasNormalizadas, problemaPotencia, TENSIONES, USOS } from './core/potencias.js';
-import { generarFicha, telefonoWhatsApp } from './core/documentos.js';
+import { generarFicha, nombreFicha, telefonoWhatsApp } from './core/documentos.js';
 import { provinciaDeCp } from './core/validate.js';
 import { leerEnlaceCorto, cargarEnlaceCorto } from './core/servicioGoogle.js';
 
@@ -130,7 +130,7 @@ export async function iniciarFormulario() {
       const [PDFLib, edist] = await Promise.all([cargarPdfLib(), logoEdist()]);
       const texto = textoVuelta(p, datos, firma);
       const bytes = await generarFicha(PDFLib, { aviso, empresa, logo: logoDeEnlace(p.e?.l), edist, firma: { ...firma, png: await lienzo.png() }, datosCliente: texto.split('\n').pop() });
-      const nombre = `FICHA_DATOS_${(p.n || 'CLIENTE').replace(/[^A-Z0-9]+/gi, '_')}_FIRMADA.pdf`;
+      const nombre = nombreFicha(aviso, true);
       const blob = new Blob([bytes], { type: 'application/pdf' });
       const file = new File([blob], nombre, { type: 'application/pdf' });
       const tel = telefonoWhatsApp(p.e?.t);

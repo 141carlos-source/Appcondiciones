@@ -168,7 +168,8 @@ function save(){
   else try{localStorage.setItem(KEY,JSON.stringify({S,S0}))}catch(e){}
 }
 function lineasEmp(){const j=(a,s)=>a.filter(Boolean).join(s);return [EMP.nif?'CIF '+EMP.nif:'',j([EMP.dir,j([EMP.cp,EMP.loc],' ')],' · '),j([EMP.prov?'('+EMP.prov+')':'',EMP.tel?'Tel. '+EMP.tel:''],' · '),EMP.email,EMP.web].filter(Boolean).slice(0,5)}
-const nombreArch=p=>p+' '+(S.obra||'sin obra').replace(/[,\\/:*?"<>|]/g,'').replace(/\s+/g,' ').trim();
+// NOMBRE + DIRECCIÓN, como los demás PDF de la app: UNIFILAR_CALLE_MAYOR_1_ZARAGOZA
+const nombreArch=p=>[p,S.obra||'SIN OBRA'].join(' ').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9]+/g,'_').replace(/^_|_$/g,'');
 
 /* ---------- REBT: sección por calibre del PIA ---------- */
 const tri=po=>/^(3P|3P\+N|4P)$/.test(po);
@@ -584,7 +585,7 @@ async function hacerPdf(svgs,apaisado){
   const {PDFDocument}=window.PDFLib;const pdf=await PDFDocument.create();
   const [pw,ph]=apaisado?[841.89,595.28]:[595.28,841.89];const [vw,vh]=apaisado?[1123,794]:[794,1123];
   for(const s of svgs){const jpg=await pdf.embedJpg(await svgAImagen(s,vw,vh));const p=pdf.addPage([pw,ph]);p.drawImage(jpg,{x:0,y:0,width:pw,height:ph})}
-  pdf.setTitle(apaisado?nombreArch('Unifilar'):nombreArch('Cuadro CHINT'));pdf.setAuthor(EMP.nombre);
+  pdf.setTitle(apaisado?nombreArch('Unifilar'):nombreArch('Cuadro'));pdf.setAuthor(EMP.nombre);
   return pdf.saveAsBase64({dataUri:false});
 }
 async function guardarPdf(tipo){
@@ -593,7 +594,7 @@ async function guardarPdf(tipo){
   try{
     const svgs=tipo==='unifilar'?(()=>{const P=UNI.sheetsPlan();return P.map((u,i)=>UNI.sheetSVG(u,i+1,P.length))})():svgsChint();
     const b64=await hacerPdf(svgs,tipo==='unifilar');
-    const nombre=(tipo==='unifilar'?nombreArch('Unifilar'):nombreArch('Cuadro CHINT'))+'.pdf';
+    const nombre=(tipo==='unifilar'?nombreArch('Unifilar'):nombreArch('Cuadro'))+'.pdf';
     if(HOST){enviar({tipo:'cf-pdf',clase:tipo,nombre,base64:b64});toast('PDF guardado en el aviso')}
     else{const a=document.createElement('a');a.href='data:application/pdf;base64,'+b64;a.download=nombre;document.body.append(a);a.click();a.remove()}
   }catch(e){toast(e.message)}

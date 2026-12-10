@@ -98,7 +98,7 @@ try {
   assert.equal(a.cuadroFoto.datos.comprobar.length, 2);
   const tipos = a.archivos.map((x) => x.tipo).sort();
   assert.deepEqual(tipos, ['cuadro-chint', 'foto-cuadro', 'unifilar']);
-  assert.ok(a.archivos.find((x) => x.tipo === 'unifilar').name.startsWith('Unifilar Av. Sagunto 73 Teruel'));
+  assert.ok(a.archivos.find((x) => x.tipo === 'unifilar').name.startsWith('UNIFILAR_AV_SAGUNTO_73_TERUEL'));
   ok('Datos, foto, PDF del unifilar y PDF del cuadro CHINT guardados en el aviso');
   const pdf = await page.evaluate(async (h) => { const f = await window.soltec.storage.getFile(h); return [...new Uint8Array(f.bytes).slice(0, 5)].map((c) => String.fromCharCode(c)).join(''); }, a.archivos.find((x) => x.tipo === 'unifilar').hash);
   assert.equal(pdf, '%PDF-');

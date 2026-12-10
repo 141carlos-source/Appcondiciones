@@ -45,7 +45,7 @@ test('PDF de la memoria CNMC con sus apartados y nombre con dirección, piso y p
   const bytes = await generarMemoria(PDFLib, { aviso, empresa, logo: jpg, edist: jpg, plano: { ...jpg, nombre: 'plano.jpg' }, fotos, fecha: '10/10/2026' });
   const doc = await PDFLib.PDFDocument.load(bytes);
   assert.equal(doc.getPageCount(), 6, '2 de datos + plano/CGP + 2 de anexo + firma');
-  assert.equal(nombreMemoria(aviso), 'CNMC_CIRCULAR_1_2024_ENDESA_CALLE_RAMON_Y_CAJAL_12_PISO_3_PUERTA_B.pdf');
+  assert.equal(nombreMemoria(aviso), 'MEMORIA_CALLE_RAMON_Y_CAJAL_12_PISO_3_PUERTA_B.pdf');
   writeFileSync(new URL('./memoria-ejemplo.pdf', import.meta.url), bytes);
 });
 

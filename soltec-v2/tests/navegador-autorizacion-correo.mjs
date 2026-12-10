@@ -52,7 +52,7 @@ try {
   ok('Se puede elegir No, y cambiar el correo');
 
   const [desc] = await Promise.all([page.waitForEvent('download'), frame.click('#bEnviar')]);
-  assert.match(desc.suggestedFilename(), /^AUTORIZACION_REPRESENTATIVIDAD_LUIS_PEREZ\.pdf$/);
+  assert.match(desc.suggestedFilename(), /^AUTORIZACION_CALLE_MAYOR_1\.pdf$/);
   const pdf = readFileSync(await desc.path());
   assert.ok(pdf.subarray(0, 5).toString() === '%PDF-');
   assert.equal((await PDFLib.PDFDocument.load(pdf)).getPageCount(), 2, 'las 2 páginas del modelo');

@@ -8,7 +8,7 @@ import { textoPdf } from './documentos.js';
 
 export const nombrePlanoA5 = (aviso) => {
   const s = aviso.suministro || {};
-  return nombreArchivo('PLANO_SITUACION_A5', calleNumero(s) || aviso.numero, s.piso && `PISO ${s.piso}`, s.puerta && `PUERTA ${s.puerta}`) + '.pdf';
+  return nombreArchivo('PLANO_SITUACION', calleNumero(s) || aviso.numero, s.piso && `PISO ${s.piso}`, s.puerta && `PUERTA ${s.puerta}`) + '.pdf';
 };
 
 /**

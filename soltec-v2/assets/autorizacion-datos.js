@@ -285,7 +285,8 @@ const SIG_TITLES = { firma_sol: ['Firma del solicitante', 'o de la empresa solic
 /* ---------- Correo ---------- */
 const sinAcentos = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 /** Nombre del PDF: AUTORIZACION_REPRESENTATIVIDAD_<SOLICITANTE>.pdf */
-const nombrePdf = (d) => 'AUTORIZACION_REPRESENTATIVIDAD_' + (sinAcentos(d.sol_nombre || 'CLIENTE').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '') || 'CLIENTE') + '.pdf';
+/** AUTORIZACION + dirección del suministro (si no hay, el nombre del solicitante). */
+const nombrePdf = (d) => 'AUTORIZACION_' + (sinAcentos(d.sum_dir || d.sol_nombre || 'CLIENTE').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '') || 'CLIENTE') + '.pdf';
 const asuntoCorreo = (d) => 'Autorización de representatividad' + (d.sum_dir ? ' · ' + d.sum_dir : '');
 const cuerpoCorreo = (d) => `Buenos días:\n\nLe enviamos la autorización de representatividad para la solicitud de suministro${d.sum_dir ? ' de ' + d.sum_dir : ''}. Por favor, revísela, fírmela y devuélvanosla.\n\nGracias.\n${d.aut_nombre || ''}${d.aut_tel ? '\nTel. ' + d.aut_tel : ''}`;
 const cuerpoWhatsApp = (d) => `Buenos días. Le enviamos la autorización de representatividad para la solicitud de suministro${d.sum_dir ? ' de ' + d.sum_dir : ''}. Por favor, revísela, fírmela y devuélvanosla. Gracias.${d.aut_nombre ? '\n' + d.aut_nombre : ''}`;

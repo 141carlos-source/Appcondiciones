@@ -62,7 +62,7 @@ try {
   ok('«WhatsApp»: móvil del cliente por defecto, editable y comprobado');
 
   const [desc] = await Promise.all([page.waitForEvent('download'), frame.click('#bEnviarWa')]);
-  assert.match(desc.suggestedFilename(), /^AUTORIZACION_REPRESENTATIVIDAD_LUIS_PEREZ\.pdf$/);
+  assert.match(desc.suggestedFilename(), /^AUTORIZACION_CALLE_MAYOR_1\.pdf$/);
   assert.equal(readFileSync(await desc.path()).subarray(0, 5).toString(), '%PDF-');
   await frame.waitForFunction(() => /se abre WhatsApp/.test(document.getElementById('waInfo').textContent));
   for (let i = 0; i < 30 && !abiertas.some((u) => /wa\.me\/34611222333\?text=/.test(u)); i++) await page.waitForTimeout(100);
