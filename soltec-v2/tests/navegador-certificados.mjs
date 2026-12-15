@@ -1,4 +1,4 @@
-// Prueba en Chromium móvil: pestaña Certificados del aviso (toma de tierra).
+// Prueba en Chromium móvil: desplegable «Condiciones PDF, boletín C0004 y certificado de tierra» del aviso (toma de tierra).
 // Uso: node tests/navegador-certificados.mjs
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
@@ -39,8 +39,7 @@ try {
   });
 
   await page.goto(base + '#/aviso/' + id);
-  await page.click('summary:has-text("Certificados")');
-  await page.selectOption('#cert-tipo', 'tierra');
+  await page.click('summary:has-text("certificado de tierra")');
   await page.waitForSelector('#ct-medida');
   await page.fill('#ct-medida', '12,5');
   await page.waitForSelector('#cert-resultado:has-text("APTO · 12,5 Ω")');
@@ -91,8 +90,7 @@ try {
 
   // En otro aviso el equipo ya está elegido
   await page.goto(base + '#/aviso/' + id2);
-  await page.click('summary:has-text("Certificados")');
-  await page.selectOption('#cert-tipo', 'tierra');
+  await page.click('summary:has-text("certificado de tierra")');
   await page.waitForSelector('#ct-medidor');
   assert.equal(await page.$eval('#ct-medidor', (s) => s.selectedOptions[0].textContent), 'Telurómetro · FLUKE · 1625-2 · nº A123');
   ok('En el siguiente aviso el equipo de medida ya aparece elegido');

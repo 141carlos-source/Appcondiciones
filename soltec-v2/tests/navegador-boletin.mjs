@@ -80,14 +80,22 @@ try {
   ok('Sin boletín: CUPS y referencia catastral no salen en pendientes; sin boletín ni condiciones, los apartados se ocultan');
   ok('Cliente: «Condiciones ¿las lleva?» = No oculta sus apartados (y la autorización no aplica)');
 
-  await page.click('summary:has-text("Documentación")');
+  // Desplegable «Condiciones PDF, boletín C0004 y certificado de tierra» (ya no hay «Certificados»)
+  const titulos = await page.$$eval('main details.card > summary', (s) => s.map((x) => x.textContent));
+  assert.ok(titulos.includes('Condiciones PDF, boletín C0004 y certificado de tierra'));
+  assert.ok(!titulos.includes('Certificados'));
+  await page.click('summary:has-text("boletín C0004 y certificado de tierra")');
+  assert.ok(await page.isVisible('#ct-medida'), 'el certificado de tierra está en el desplegable');
   await page.setInputFiles('#subir-boletin', { name: 'BOLETIN_CIE.pdf', mimeType: 'application/pdf', buffer });
   await page.waitForSelector('#lista-boletin:has-text("BOLETIN_CIE.pdf")');
   assert.equal(await page.inputValue('#doc-boletin'), 'recibido');
+  await page.waitForSelector('#lista-boletin-condiciones:has-text("BOLETIN_CIE.pdf")', { state: 'attached' });
+  assert.ok(await page.$('#btn-subir-boletin-condiciones'), '«Condiciones y trámite» también tiene el boletín C0004');
   const pdf2 = Buffer.concat([buffer, Buffer.from('\n% condiciones')]);
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#btn-subir-condiciones')]);
   await chooser.setFiles({ name: 'CONDICIONES.pdf', mimeType: 'application/pdf', buffer: pdf2 });
   await page.waitForFunction(() => document.querySelector('#doc-condiciones').value === 'recibido');
+  await page.waitForSelector('#lista-condiciones-docs:has-text("CONDICIONES.pdf")');
   await page.click('#guardar');
   let a;
   for (let i = 0; i < 30; i++) { a = await page.evaluate(async (aid) => (await window.soltec.storage.get(aid)).data, id); if (a.archivos?.some((x) => x.tipo === 'boletin') && a.condiciones?.pdfs?.length) break; await page.waitForTimeout(200); }
