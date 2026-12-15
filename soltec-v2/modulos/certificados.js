@@ -1,4 +1,4 @@
-// SOLTEC V2 · Pestaña «Certificados» del aviso (por ahora: medición de la toma de tierra).
+// SOLTEC V2 · Certificado de medición de la toma de tierra (desplegable «Condiciones PDF, boletín C0004 y certificado de tierra» del aviso).
 
 import { h, toast, abrirBlob, compartir, descargar, sugerencias } from '../ui.js';
 import { clientesConocidos, buscarClientes, textoSuministro } from '../core/autorrelleno.js';
@@ -290,6 +290,8 @@ export async function bloqueCertificados(app, draft, alCambiar, planoEl, guardar
       salida);
   };
 
+  // Por ahora solo hay certificado de tierra: se muestra directamente, sin elegir tipo.
+  if (TIPOS_CERTIFICADO.length === 1) { tipo.value = TIPOS_CERTIFICADO[0].id; pintar(); return cont; }
   if (draft.certificados.tierra) tipo.value = 'tierra';
   pintar();
   return h('div', {}, h('div', { class: 'campo ancho' }, h('label', { for: 'cert-tipo' }, 'Certificado'), tipo), cont);

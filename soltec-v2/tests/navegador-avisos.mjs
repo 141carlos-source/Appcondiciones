@@ -116,7 +116,7 @@ try {
   await page.click('summary:has-text("Documentación")');
   await page.selectOption('#doc-contrato', 'pendiente');
   await page.click('#guardar');
-  await page.waitForSelector('text=Guardado');
+  await page.waitForSelector('.toast:has-text("Guardado")');
   await page.click('summary:has-text("Historial")');
   const hist = await page.$$eval('details:has(summary:has-text("Historial")) li b', (bs) => bs.map((b) => b.textContent));
   for (const k of ['Aviso creado', 'Cambio de estado del trámite', 'Cambio en documentación', 'PDF de condiciones añadido']) assert.ok(hist.includes(k), `${k} en ${hist}`);

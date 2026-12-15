@@ -43,8 +43,7 @@ try {
 
   // Certificado nuevo: solicitante = cliente; titular distinto con autorrelleno
   await page.goto(base + '#/aviso/' + id);
-  await page.click('summary:has-text("Certificados")');
-  await page.selectOption('#cert-tipo', 'tierra');
+  await page.click('summary:has-text("certificado de tierra")');
   await page.waitForSelector('#cert-titular');
   assert.match(await page.textContent('#cert-titular'), /Solicitante: ANA GIL · 12345678Z \(el cliente del aviso\)/);
   assert.match(await page.textContent('#cert-titular'), /Titular: el mismo que el solicitante/);

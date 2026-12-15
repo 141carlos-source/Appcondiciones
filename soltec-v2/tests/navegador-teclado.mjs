@@ -25,8 +25,7 @@ try {
   await page.waitForFunction(() => window.soltec?.storage);
   const id = await page.evaluate(async () => (await window.soltec.storage.save('aviso', { numero: '2026-0001', cliente: { nombre: 'X' } })).id);
   await page.goto(`http://localhost:${pWeb}/index.html#/aviso/${id}`);
-  await page.click('summary:has-text("Certificados")');
-  await page.selectOption('#cert-tipo', 'tierra');
+  await page.click('summary:has-text("certificado de tierra")');
   await page.tap('#ct-nuevo-medidor');
   // Se vigila que nadie cambie el valor ni sustituya el campo mientras se escribe
   await page.evaluate(() => {

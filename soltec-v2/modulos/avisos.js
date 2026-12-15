@@ -437,16 +437,20 @@ export async function vistaFicha(app, id) {
 
 
   // --- condiciones y trámite
-  const listaPdfs = h('div');
+  // La lista de PDF de condiciones sale en «Condiciones y trámite» y en el desplegable de documentos PDF
+  const listasPdfs = [];
+  const nuevaListaPdfs = (id) => { const el = h('div', id ? { id } : {}); listasPdfs.push(el); return el; };
   const pintarPdfs = () => {
     const pdfs = draft.condiciones.pdfs || [];
-    listaPdfs.replaceChildren(pdfs.length ? h('ul', { class: 'lista-chk' }, ...[...pdfs].reverse().map((p, i) => h('li', {},
+    for (const el of listasPdfs) el.replaceChildren(pdfs.length ? h('ul', { class: 'lista-chk' }, ...[...pdfs].reverse().map((p, i) => h('li', {},
       h('span', { class: 'ico' }, i === 0 ? '●' : '○'),
       h('span', { style: 'flex:1;min-width:0' }, h('div', { class: 'cortar' }, p.name), h('div', { class: 'muted' }, `${i === 0 ? 'Actual' : 'Versión anterior'} · ${fechaHora(p.addedAt)} · ${Math.round(p.size / 1024)} KB`)),
       h('button', { class: 'btn peq', type: 'button', onclick: async () => { const b = await app.storage.getFileBlob(p.hash); b ? abrirBlob(b) : toast('El PDF aún no está en este dispositivo: sincroniza.', true); } }, 'Ver'),
       h('button', { class: 'btn peq', type: 'button', onclick: async () => { const b = await app.storage.getFileBlob(p.hash); b ? compartir(b, p.name) : toast('El PDF aún no está en este dispositivo: sincroniza.', true); } }, 'Compartir'))))
       : h('p', { class: 'muted' }, 'Sin PDF de condiciones.'));
   };
+  const listaPdfs = nuevaListaPdfs();
+  const listaPdfsDocs = nuevaListaPdfs('lista-condiciones-docs');
   const pdfsNuevos = [];
   const subirPdf = h('input', { type: 'file', accept: 'application/pdf,.pdf', style: 'display:none', onchange: async (e) => {
     const f = e.target.files[0];
@@ -486,15 +490,19 @@ export async function vistaFicha(app, id) {
   };
   const llevaCtrl = h('div', { class: 'grid2', id: 'lleva' }, lleva('boletin', 'Boletín: ¿lo lleva?'), lleva('condiciones', 'Condiciones de suministro: ¿las lleva?'), lleva('contrato', 'Contrato de electricidad: ¿lo lleva?'));
 
-  // --- boletín (PDF): se guardan todas las versiones; la última es la que se adjunta
-  const listaBoletin = h('div', { id: 'lista-boletin' });
+  // --- boletín C0004 (PDF): se guardan todas las versiones; la última es la que se adjunta.
+  // Sale en el desplegable de documentos PDF y también en «Condiciones y trámite».
+  const listasBoletin = [];
+  const nuevaListaBoletin = (id) => { const el = h('div', { id }); listasBoletin.push(el); return el; };
+  const listaBoletin = nuevaListaBoletin('lista-boletin');
+  const listaBoletinCond = nuevaListaBoletin('lista-boletin-condiciones');
   const pintarBoletin = () => {
     const bs = (draft.archivos || []).filter((x) => x.tipo === 'boletin');
-    listaBoletin.replaceChildren(bs.length ? h('ul', { class: 'lista-chk' }, ...[...bs].reverse().map((p, i) => h('li', {},
+    for (const el of listasBoletin) el.replaceChildren(bs.length ? h('ul', { class: 'lista-chk' }, ...[...bs].reverse().map((p, i) => h('li', {},
       h('span', { class: 'ico' }, i === 0 ? '●' : '○'),
       h('span', { style: 'flex:1;min-width:0' }, h('div', { class: 'cortar' }, p.name), h('div', { class: 'muted' }, `${i === 0 ? 'Actual' : 'Versión anterior'} · ${fechaHora(p.addedAt)}`)),
       h('button', { class: 'btn peq', type: 'button', onclick: async () => { const b = await app.storage.getFileBlob(p.hash); b ? abrirBlob(b) : toast('El PDF aún no está en este dispositivo: sincroniza.', true); } }, 'Ver'))))
-      : h('p', { class: 'muted' }, 'Todavía no hay boletín.'));
+      : h('p', { class: 'muted' }, 'Todavía no hay boletín C0004.'));
   };
   const subirBoletin = h('input', { type: 'file', accept: 'application/pdf,.pdf', style: 'display:none', id: 'subir-boletin', onchange: async (e) => {
     const f = e.target.files[0]; e.target.value = '';
@@ -505,7 +513,7 @@ export async function vistaFicha(app, id) {
     draft.docs = { ...draft.docs, boletin: 'recibido' };
     const sel = cont.querySelector('#doc-boletin'); if (sel) sel.value = 'recibido';
     pintarBoletin(); alCambiar();
-    toast('Boletín añadido. Pulsa Guardar.');
+    toast('Boletín C0004 añadido. Pulsa Guardar.');
   } });
   pintarBoletin();
 
@@ -585,7 +593,7 @@ export async function vistaFicha(app, id) {
   // Búsqueda de dirección, catastro, SIPS y coordenadas (para el plano): solo si lleva condiciones o boletín
   const ubicacionEl = bloqueUbicacion(app, draft, poner, alCambiar, { alEncontrar: () => { if (!apartadosNoAplican(draft, conDatos).plano) planoEl.generar({ auto: true }); } });
   ubicacionEl.dataset.apartado = 'ubicacion';
-  const certificados = await bloqueCertificados(app, draft, alCambiar, planoEl, async (ficha) => {
+  const certTierra = await bloqueCertificados(app, draft, alCambiar, planoEl, async (ficha) => {
     draft.archivos = (draft.archivos || []).filter((x) => x.tipo !== ficha.tipo); // la copia nueva sustituye a la anterior
     draft.archivos.push(ficha);
     await guardar();
@@ -623,15 +631,18 @@ export async function vistaFicha(app, id) {
         campo(['condiciones.ref', 'Referencia de condiciones', 'text', { mono: true, mayus: true }]),
         campo(['tramite', 'Estado del trámite', 'select', { opciones: FASES_TRAMITE.map((f) => [f.id, f.label]) }])),
       h('label', {}, 'PDF de condiciones (se guardan todas las versiones)'), listaPdfs,
-      h('div', { class: 'fila' }, h('button', { class: 'btn', type: 'button', onclick: () => subirPdf.click() }, 'Añadir PDF de condiciones'), subirPdf)),
-    seccion('Documentación', false, docsCtrl, h('p', { class: 'muted' }, 'Al subir el PDF del boletín o de las condiciones se marca «Recibido».'),
-      h('label', {}, 'Boletín (PDF)'), listaBoletin,
-      h('div', { class: 'fila' },
-        h('button', { class: 'btn', type: 'button', id: 'btn-subir-boletin', onclick: () => subirBoletin.click() }, 'Subir boletín (PDF)'), subirBoletin,
-        h('button', { class: 'btn', type: 'button', id: 'btn-subir-condiciones', onclick: () => subirPdf.click() }, 'Subir condiciones (PDF)')),
+      h('div', { class: 'fila' }, h('button', { class: 'btn', type: 'button', onclick: () => subirPdf.click() }, 'Añadir PDF de condiciones'), subirPdf),
+      h('label', {}, 'Boletín C0004 (PDF)'), listaBoletinCond,
+      h('div', { class: 'fila' }, h('button', { class: 'btn', type: 'button', id: 'btn-subir-boletin-condiciones', onclick: () => subirBoletin.click() }, 'Añadir boletín C0004 (PDF)'), subirBoletin)),
+    seccion('Documentación', false, docsCtrl, h('p', { class: 'muted' }, 'Los PDF de condiciones, el boletín C0004 y el certificado de tierra están en su desplegable. Al subir el boletín o las condiciones se marca «Recibido».'),
       listaArchivos(app, { ...draft, archivos: (draft.archivos || []).filter((x) => x.tipo !== 'boletin') })),
+    seccion('Condiciones PDF, boletín C0004 y certificado de tierra', false,
+      h('h3', {}, 'Condiciones (PDF)'), listaPdfsDocs,
+      h('div', { class: 'fila' }, h('button', { class: 'btn', type: 'button', id: 'btn-subir-condiciones', onclick: () => subirPdf.click() }, 'Subir condiciones (PDF)')),
+      h('h3', {}, 'Boletín C0004 (PDF)'), listaBoletin,
+      h('div', { class: 'fila' }, h('button', { class: 'btn', type: 'button', id: 'btn-subir-boletin', onclick: () => subirBoletin.click() }, 'Subir boletín C0004 (PDF)')),
+      h('h3', {}, 'Certificado de medición de la toma de tierra'), certTierra),
     seccionBloqueable('cuadros', 'Cuadros eléctricos', cuadroFotoEl, h('hr', { style: 'margin:16px 0;border:0;border-top:1px solid var(--linea)' }), bloqueCuadros(app, draft, alCambiar, () => guardar())),
-    seccion('Certificados', false, certificados),
     seccion('Obra, fecha y observaciones', false, h('div', { class: 'grid2' }, ...CAMPOS_OBRA.map(campo),
       campo(['presupuesto.numero', 'Nº de presupuesto (si corresponde)', 'text']))),
     registro ? seccion('Seguimiento', false, seguimiento) : null,
